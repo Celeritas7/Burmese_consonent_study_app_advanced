@@ -1,0 +1,15 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap');
+
+/* ── Reset ── */
+* { box-sizing: border-box; margin: 0; }
+button { font-family: inherit; cursor: pointer; }
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-thumb { background: rgba(200,169,81,.3); border-radius: 4px; }
+input::placeholder { color: #555; }
+
+/* ── Base ── */
+body {
+  background: #0E0E0E;
+  color: #F5E6C8;
+  font-family: 'Noto Sans Myanmar', 'Noto Sans Devanagari', system-ui, sans-serif;
+}
