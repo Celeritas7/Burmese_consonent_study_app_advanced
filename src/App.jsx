@@ -96,75 +96,129 @@ function useSupabaseData() {
   return { data, loading, error, markFiller };
 }
 
+/* ── Study Modes ── */
+const MODES = [
+  { id: 'consonants', icon: 'က', title: 'အက္ခရာ', subtitle: 'Consonants', color: S.orange },
+  { id: 'words', icon: '◎', title: 'စကားလုံး', subtitle: 'Words', color: S.blue },
+  { id: 'sentences', icon: '☰', title: 'ဝါကျ', subtitle: 'Sentences', color: S.green, soon: true },
+];
+
+/* ── Homepage ── */
+function Homepage({ onSelect }) {
+  const [hov, setHov] = useState(null);
+  return (
+    <div style={{ maxWidth: 420, margin: '0 auto' }}>
+      <div style={{ textAlign: 'center', padding: '40px 0 8px' }}>
+        <div style={{ fontSize: 44, fontWeight: 700, color: S.gold, letterSpacing: 1 }}>မြန်မာ</div>
+        <div style={{ fontSize: 13, color: '#555', marginTop: 4, letterSpacing: 3, fontWeight: 400 }}>BURMESE STUDY</div>
+        <div style={{ width: 36, height: 2, background: `${S.gold}40`, margin: '14px auto 0', borderRadius: 1 }} />
+      </div>
+      <p style={{ textAlign: 'center', color: '#444', fontSize: 10, marginTop: 10, marginBottom: 36 }}>
+        Consonants → Words → Sentences
+      </p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {MODES.map((m) => {
+          const h = hov === m.id && !m.soon;
+          return (
+            <button key={m.id}
+              onClick={() => !m.soon && onSelect(m.id)}
+              onMouseEnter={() => setHov(m.id)}
+              onMouseLeave={() => setHov(null)}
+              style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                background: h ? `${m.color}10` : 'rgba(255,255,255,.02)',
+                border: `1px solid ${h ? `${m.color}35` : 'rgba(255,255,255,.06)'}`,
+                borderRadius: 14, padding: '16px 18px',
+                cursor: m.soon ? 'default' : 'pointer',
+                opacity: m.soon ? 0.4 : 1,
+                transition: 'all .2s', fontFamily: 'inherit', width: '100%',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                <div style={{
+                  width: 44, height: 44, borderRadius: 11,
+                  background: `${m.color}12`, border: `1px solid ${m.color}25`,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: 20, color: m.color, fontWeight: 700,
+                }}>{m.icon}</div>
+                <div style={{ textAlign: 'left' }}>
+                  <div style={{ fontSize: 15, color: m.color, fontWeight: 700 }}>{m.title}</div>
+                  <div style={{ fontSize: 11, color: '#777' }}>{m.subtitle}</div>
+                </div>
+              </div>
+              {m.soon
+                ? <span style={{ fontSize: 8, color: '#555', padding: '2px 7px', borderRadius: 5, background: 'rgba(255,255,255,.04)' }}>soon</span>
+                : <span style={{ fontSize: 18, color: h ? m.color : '#333', transition: 'all .2s', transform: h ? 'translateX(3px)' : 'none', display: 'inline-block' }}>→</span>
+              }
+            </button>
+          );
+        })}
+      </div>
+      <div style={{ textAlign: 'center', marginTop: 40, fontSize: 9, color: '#2a2a2a' }}>
+        powered by Supabase · built with React
+      </div>
+    </div>
+  );
+}
+
 /* ── App Shell ── */
 export default function App() {
   const { data, loading, error, markFiller } = useSupabaseData();
-  const [section, setSection] = useState(0);
-
-  const sections = [
-    { l: "အက္ခရာ Consonants", i: "က" },
-    { l: "စကားလုံး Words", i: "◎" },
-    { l: "ဝါကျ Sentences", i: "☰" },
-  ];
+  const [section, setSection] = useState(null);
 
   return (
     <div style={{
       background: '#0E0E0E', minHeight: '100vh', color: '#F5E6C8',
       fontFamily: "'Noto Sans Myanmar','Noto Sans Devanagari',system-ui,sans-serif",
-      padding: '14px 10px', maxWidth: 900, margin: '0 auto'
+      padding: '14px 16px', maxWidth: 900, margin: '0 auto'
     }}>
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-        <h1 style={{ fontSize: 18, fontWeight: 700, color: S.gold }}>
-          မြန်မာ <span style={{ fontSize: 12, color: '#666', fontWeight: 400 }}>Burmese Study</span>
-        </h1>
-        <span style={{ fontSize: 10, color: '#444' }}>all-in-one · live</span>
-      </div>
+      {/* Homepage */}
+      {section === null && <Homepage onSelect={setSection} />}
 
-      {/* Section nav */}
-      <div style={{ display: 'flex', gap: 2, marginBottom: 14, background: 'rgba(255,255,255,.03)', borderRadius: 12, padding: 3 }}>
-        {sections.map((s, i) => (
-          <button key={i} onClick={() => setSection(i)} style={{
-            flex: 1, padding: '10px 0', borderRadius: 10, border: 'none',
-            background: section === i ? 'rgba(200,169,81,.15)' : 'transparent',
-            color: section === i ? S.gold : '#555',
-            fontSize: 12, fontWeight: section === i ? 600 : 400,
-            cursor: 'pointer', fontFamily: 'inherit', letterSpacing: 0.3,
-          }}>
-            <span style={{ fontSize: 14 }}>{s.i}</span> {s.l}
-          </button>
-        ))}
-      </div>
+      {/* Study Section */}
+      {section !== null && (
+        <>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+            <button onClick={() => setSection(null)} style={{
+              padding: '5px 12px', borderRadius: 8, fontSize: 11,
+              border: `1px solid ${S.gold}40`, background: `${S.gold}10`,
+              color: S.gold, cursor: 'pointer', fontFamily: 'inherit',
+            }}>← Home</button>
+            <span style={{ fontSize: 14, color: S.gold, fontWeight: 600 }}>
+              {MODES.find(m => m.id === section)?.icon}{' '}
+              {MODES.find(m => m.id === section)?.subtitle}
+            </span>
+          </div>
 
-      {/* Loading */}
-      {loading && (
-        <div style={{ textAlign: 'center', padding: 60, color: '#666' }}>
-          <div style={{ fontSize: 28, marginBottom: 10 }}>⏳</div>Loading from Supabase…
-        </div>
-      )}
+          {loading && (
+            <div style={{ textAlign: 'center', padding: 60, color: '#666' }}>
+              <div style={{ fontSize: 28, marginBottom: 10 }}>⏳</div>Loading from Supabase…
+            </div>
+          )}
 
-      {/* Error */}
-      {error && (
-        <div style={{ textAlign: 'center', padding: 40, color: '#E85C5C' }}>
-          <div style={{ fontSize: 28, marginBottom: 10 }}>⚠</div>
-          <div style={{ fontSize: 13 }}>{error}</div>
-          <button onClick={() => window.location.reload()} style={{
-            marginTop: 12, padding: '6px 18px', borderRadius: 8,
-            border: '1px solid #E85C5C', background: 'transparent', color: '#E85C5C', cursor: 'pointer'
-          }}>Retry</button>
-        </div>
-      )}
+          {error && (
+            <div style={{ textAlign: 'center', padding: 40, color: '#E85C5C' }}>
+              <div style={{ fontSize: 28, marginBottom: 10 }}>⚠</div>
+              <div style={{ fontSize: 13 }}>{error}</div>
+              <button onClick={() => window.location.reload()} style={{
+                marginTop: 12, padding: '6px 18px', borderRadius: 8,
+                border: '1px solid #E85C5C', background: 'transparent',
+                color: '#E85C5C', cursor: 'pointer'
+              }}>Retry</button>
+            </div>
+          )}
 
-      {/* Content */}
-      {data && (
-        <div style={{
-          background: 'rgba(255,255,255,.015)', borderRadius: 14,
-          border: '1px solid rgba(255,255,255,.05)', padding: 14, minHeight: 300
-        }}>
-          {section === 0 && <ConsonantSection />}
-          {section === 1 && <WordSection CONS={data.cons} HUBS={data.hubs} onFiller={markFiller} />}
-          {section === 2 && <SentenceSection sentences={data.sentences} allWords={data.allWords} />}
-        </div>
+          {data && (
+            <div style={{
+              background: 'rgba(255,255,255,.015)', borderRadius: 14,
+              border: '1px solid rgba(255,255,255,.05)', padding: 14, minHeight: 300
+            }}>
+              {section === 'consonants' && <ConsonantSection />}
+              {section === 'words' && <WordSection CONS={data.cons} HUBS={data.hubs} onFiller={markFiller} />}
+              {section === 'sentences' && <SentenceSection sentences={data.sentences} allWords={data.allWords} />}
+            </div>
+          )}
+        </>
       )}
     </div>
   );
