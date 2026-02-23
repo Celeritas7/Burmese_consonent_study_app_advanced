@@ -5,6 +5,7 @@ import { S } from './components/shared';
 import ConsonantSection from './components/ConsonantSection';
 import WordSection from './components/WordSection';
 import SentenceSection from './components/SentenceSection';
+import WritingSection from './components/WritingSection';
 
 /* ── Grouping Logic ── */
 function buildGroups(consonantsRaw, wordsRaw) {
@@ -101,6 +102,7 @@ const MODES = [
   { id: 'consonants', icon: 'က', title: 'အက္ခရာ', subtitle: 'Consonants', color: S.orange },
   { id: 'words', icon: '◎', title: 'စကားလုံး', subtitle: 'Words', color: S.blue },
   { id: 'sentences', icon: '☰', title: 'ဝါကျ', subtitle: 'Sentences', color: S.green, soon: true },
+  { id: 'writing', icon: '✏', title: 'လက်ရေး', subtitle: 'Writing', color: S.purple },
 ];
 
 /* ── Homepage ── */
@@ -190,13 +192,15 @@ export default function App() {
             </span>
           </div>
 
-          {loading && (
+          {/* Loading (not needed for writing) */}
+          {loading && section !== 'writing' && (
             <div style={{ textAlign: 'center', padding: 60, color: '#666' }}>
               <div style={{ fontSize: 28, marginBottom: 10 }}>⏳</div>Loading from Supabase…
             </div>
           )}
 
-          {error && (
+          {/* Error (not for writing) */}
+          {error && section !== 'writing' && (
             <div style={{ textAlign: 'center', padding: 40, color: '#E85C5C' }}>
               <div style={{ fontSize: 28, marginBottom: 10 }}>⚠</div>
               <div style={{ fontSize: 13 }}>{error}</div>
@@ -208,7 +212,18 @@ export default function App() {
             </div>
           )}
 
-          {data && (
+          {/* Writing section — independent of word data */}
+          {section === 'writing' && (
+            <div style={{
+              background: 'rgba(255,255,255,.015)', borderRadius: 14,
+              border: '1px solid rgba(255,255,255,.05)', padding: 14, minHeight: 300
+            }}>
+              <WritingSection />
+            </div>
+          )}
+
+          {/* Other sections — need Supabase data */}
+          {data && section !== 'writing' && (
             <div style={{
               background: 'rgba(255,255,255,.015)', borderRadius: 14,
               border: '1px solid rgba(255,255,255,.05)', padding: 14, minHeight: 300
