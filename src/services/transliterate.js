@@ -1,4 +1,4 @@
-import { burmese } from './burmese';
+import { burmese } from '../data/burmese';
 
 /* ── Single consonants ── */
 const CM = {};

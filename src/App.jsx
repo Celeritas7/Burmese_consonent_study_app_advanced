@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
-import { sb, sbPatch } from './supabase';
-import { isSylBoundary } from './transliterate';
-import { S } from './shared';
-import ConsonantSection from './ConsonantSection';
-import WordSection from './WordSection';
-import SentenceSection from './SentenceSection';
+import { sb, sbPatch } from './services/supabase';
+import { isSylBoundary } from './services/transliterate';
+import { S } from './components/shared';
+import ConsonantSection from './components/ConsonantSection';
+import WordSection from './components/WordSection';
+import SentenceSection from './components/SentenceSection';
 
 /* ── Grouping Logic ── */
 function buildGroups(consonantsRaw, wordsRaw) {

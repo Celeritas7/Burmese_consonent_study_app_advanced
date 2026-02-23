@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { toDev } from './transliterate';
+import { toDev } from '../services/transliterate';
 import { S, Pill } from './shared';
 
 export default function WordSection({ CONS, HUBS, onFiller }) {
