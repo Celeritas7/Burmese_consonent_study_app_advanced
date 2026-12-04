@@ -68,7 +68,8 @@ window.supabase={createClient:(origin,key,options)=>{if(origin!=='https://ulgrfu
     await page.getByRole('button',{name:/Writing/}).click();
     const canvas=page.getByLabel('Writing area for က');await canvas.waitFor();
     const box=await canvas.boundingBox();
-    await page.mouse.move(box.x+10,box.y+10);await page.mouse.down();await page.mouse.move(box.x+45,box.y+40,{steps:4});await page.mouse.up();
+    // Draw inside the canvas, below its overlaid clear/mark controls.
+    await page.mouse.move(box.x+30,box.y+45);await page.mouse.down();await page.mouse.move(box.x+65,box.y+80,{steps:4});await page.mouse.up();
     const originalInk=await page.evaluate(uid=>Object.keys(localStorage).filter(key=>key.startsWith('ol3c-burmese:v1:ink:'+uid+':')).map(key=>JSON.parse(localStorage.getItem(key))),A);
     assert.equal(originalInk.length,1);assert.ok(originalInk[0].strokes[0].length>=2);
     await page.getByRole('button',{name:'Toggle writing mark for က'}).click();
