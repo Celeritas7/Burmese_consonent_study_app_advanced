@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { burmese } from '../data/burmese';
-import { sb, sbPatch } from '../services/supabase';
+import { study } from '../services/supabase';
+import { accessMessage } from '../services/technical-study.mjs';
 import { S, Pill } from './shared';
 
 /* ── Consonant groups in standard varga order ── */
@@ -14,59 +15,35 @@ const GROUPS = [
 ];
 const ALL_CHARS = GROUPS.flatMap(g => g.chars);
 
-/* ── Supabase helpers for writing marks ── */
-async function loadMarks() {
-  try {
-    const rows = await sb("burmese_app_writing_marks", "select=*");
-    const m = {};
-    rows.forEach(r => { m[`${r.character}_${r.attempt}`] = { id: r.id, passed: r.passed }; });
-    return m;
-  } catch { return {}; }
-}
-
-async function saveMark(character, attempt, passed, existingId) {
-  const SB_URL = "https://ulgrfumbwjovbjzjiems.supabase.co";
-  const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVsZ3JmdW1id2pvdmJqemppZW1zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjczNzIyNjcsImV4cCI6MjA4Mjk0ODI2N30.ix5Vh4Y3GXNbQbzVtTD_WSko0L3cr5q_eCnTuDEMh7M";
-
-  if (existingId) {
-    // Update existing
-    const res = await fetch(`${SB_URL}/rest/v1/burmese_app_writing_marks?id=eq.${existingId}`, {
-      method: "PATCH",
-      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json", Prefer: "return=representation" },
-      body: JSON.stringify({ passed }),
-    });
-    if (!res.ok) throw new Error("Save failed");
-    const data = await res.json();
-    return data[0];
-  } else {
-    // Insert new
-    const res = await fetch(`${SB_URL}/rest/v1/burmese_app_writing_marks`, {
-      method: "POST",
-      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json", Prefer: "return=representation" },
-      body: JSON.stringify({ character, attempt, passed }),
-    });
-    if (!res.ok) throw new Error("Save failed");
-    const data = await res.json();
-    return data[0];
-  }
-}
-
-async function deleteMark(existingId) {
-  const SB_URL = "https://ulgrfumbwjovbjzjiems.supabase.co";
-  const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVsZ3JmdW1id2pvdmJqemppZW1zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjczNzIyNjcsImV4cCI6MjA4Mjk0ODI2N30.ix5Vh4Y3GXNbQbzVtTD_WSko0L3cr5q_eCnTuDEMh7M";
-  await fetch(`${SB_URL}/rest/v1/burmese_app_writing_marks?id=eq.${existingId}`, {
-    method: "DELETE",
-    headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` },
-  });
-}
-
 /* ── Canvas Cell ── */
-function Cell({ char, showRef, checked, dbId, onToggle }) {
+function Cell({ char, showRef, checked, onToggle, owner, cellId, client, onStorageError }) {
   const canvasRef = useRef(null);
   const drawing = useRef(false);
+  const strokes = useRef([]);
   const SIZE = 120;
 
+  useEffect(()=>{
+    try{
+      strokes.current=client.readInk(owner,cellId);
+      const ctx=canvasRef.current.getContext('2d');ctx.clearRect(0,0,SIZE,SIZE);
+      ctx.strokeStyle=S.orange;ctx.lineWidth=2.5;ctx.lineCap='round';ctx.lineJoin='round';
+      for(const stroke of strokes.current){
+        if(!stroke.length)continue;
+        ctx.beginPath();ctx.moveTo(stroke[0].x,stroke[0].y);
+        for(const point of stroke.slice(1))ctx.lineTo(point.x,point.y);
+        ctx.stroke();
+      }
+    }catch(cause){onStorageError(accessMessage(cause));}
+  },[client,owner,cellId]);
+
+  const retain=()=>{
+    try{client.writeInk(owner,cellId,strokes.current);return true;}
+    catch(cause){onStorageError(accessMessage(cause));return false;}
+  };
+
   const clearCanvas = () => {
+    strokes.current=[];
+    retain();
     const ctx = canvasRef.current.getContext('2d');
     ctx.clearRect(0, 0, SIZE, SIZE);
   };
@@ -82,9 +59,11 @@ function Cell({ char, showRef, checked, dbId, onToggle }) {
 
   const start = (e) => {
     e.preventDefault();
-    drawing.current = true;
     const ctx = canvasRef.current.getContext('2d');
     const p = getPos(e);
+    strokes.current.push([p]);
+    if(!retain())return;
+    drawing.current = true;
     ctx.beginPath();
     ctx.moveTo(p.x, p.y);
   };
@@ -94,6 +73,8 @@ function Cell({ char, showRef, checked, dbId, onToggle }) {
     e.preventDefault();
     const ctx = canvasRef.current.getContext('2d');
     const p = getPos(e);
+    strokes.current[strokes.current.length-1].push(p);
+    if(!retain()){drawing.current=false;return;}
     ctx.strokeStyle = S.orange;
     ctx.lineWidth = 2.5;
     ctx.lineCap = 'round';
@@ -123,6 +104,7 @@ function Cell({ char, showRef, checked, dbId, onToggle }) {
 
       {/* Canvas */}
       <canvas ref={canvasRef} width={SIZE} height={SIZE}
+        aria-label={'Writing area for '+char.char}
         onMouseDown={start} onMouseMove={move} onMouseUp={end} onMouseLeave={end}
         onTouchStart={start} onTouchMove={move} onTouchEnd={end}
         style={{
@@ -133,7 +115,7 @@ function Cell({ char, showRef, checked, dbId, onToggle }) {
       />
 
       {/* Checkbox — top right */}
-      <button onClick={onToggle} style={{
+      <button onClick={onToggle} aria-label={'Toggle writing mark for '+char.char} aria-pressed={checked} style={{
         position: 'absolute', top: 4, right: 4, zIndex: 2,
         width: 18, height: 18, borderRadius: 4,
         border: `1.5px solid ${checked ? S.green : 'rgba(255,255,255,.15)'}`,
@@ -143,7 +125,7 @@ function Cell({ char, showRef, checked, dbId, onToggle }) {
       }}>{checked ? '✓' : ''}</button>
 
       {/* Clear — top left */}
-      <button onClick={clearCanvas} style={{
+      <button onClick={clearCanvas} aria-label={'Clear writing for '+char.char} style={{
         position: 'absolute', top: 4, left: 4, zIndex: 2,
         width: 16, height: 16, borderRadius: 3,
         border: 'none', background: 'rgba(0,0,0,.4)',
@@ -251,40 +233,24 @@ export default function WritingSection() {
   const [view, setView] = useState('practice');
   const [attempt, setAttempt] = useState(1);
   const [showRef, setShowRef] = useState(false);
-  const [marks, setMarks] = useState({});     // { "က_1": { id: 5, passed: true }, ... }
-  const [loading, setLoading] = useState(true);
+  const client=study();
+  const [snapshot,setSnapshot]=useState(()=>client.state());
+  const [localError,setLocalError]=useState(null);
+  const marks=snapshot.marks;
+  const loading=!snapshot.marksLoaded&&!snapshot.error;
 
   // Load marks from Supabase on mount
   useEffect(() => {
-    loadMarks().then(m => { setMarks(m); setLoading(false); });
-  }, []);
+    const unsubscribe=client.subscribe(setSnapshot);
+    client.loadMarks().catch(()=>{});
+    return unsubscribe;
+  }, [client]);
 
   const toggleMark = useCallback(async (charStr) => {
-    const key = `${charStr}_${attempt}`;
-    const existing = marks[key];
-
-    if (existing) {
-      // If currently checked, uncheck (delete from DB)
-      if (existing.passed) {
-        try {
-          await deleteMark(existing.id);
-          setMarks(prev => { const n = { ...prev }; delete n[key]; return n; });
-        } catch {}
-      } else {
-        // Was unchecked entry — toggle to checked
-        try {
-          const row = await saveMark(charStr, attempt, true, existing.id);
-          setMarks(prev => ({ ...prev, [key]: { id: row.id, passed: true } }));
-        } catch {}
-      }
-    } else {
-      // No entry — create as checked
-      try {
-        const row = await saveMark(charStr, attempt, true, null);
-        setMarks(prev => ({ ...prev, [key]: { id: row.id, passed: true } }));
-      } catch {}
-    }
-  }, [marks, attempt]);
+    setLocalError(null);
+    try{await client.toggleMark(charStr,attempt);}
+    catch(cause){setLocalError(accessMessage(cause));}
+  }, [client, attempt]);
 
   // Stats for current attempt
   const passed = ALL_CHARS.filter(c => marks[`${c.char}_${attempt}`]?.passed).length;
@@ -297,8 +263,15 @@ export default function WritingSection() {
     );
   }
 
+  if(!snapshot.owner)return <div role="status">
+    {snapshot.error||'Sign in to Burmese study to view your writing.'}
+    <p>Handwriting and pending changes remain retained for their original account.</p>
+    <button onClick={()=>client.loadMarks().catch(()=>{})}>Reload writing</button>
+  </div>;
+
   return (
     <div>
+      {(snapshot.error||localError)&&<p role="status">{snapshot.error||localError}</p>}
       {/* View toggle */}
       <div style={{ display: 'flex', gap: 4, marginBottom: 12 }}>
         <Pill a={view === 'practice'} o={() => setView('practice')} c={S.purple}>✏️ Practice</Pill>
@@ -365,7 +338,10 @@ export default function WritingSection() {
                       char={c}
                       showRef={showRef}
                       checked={isChecked}
-                      dbId={marks[key]?.id}
+                      owner={snapshot.owner}
+                      cellId={key}
+                      client={client}
+                      onStorageError={setLocalError}
                       onToggle={() => toggleMark(c.char)}
                     />
                   );
