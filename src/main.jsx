@@ -5,6 +5,6 @@ import './App.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <App />
+    {window.supabase?<App />:<main><h1>Burmese study</h1><p>Sign-in is unavailable. Reload when online. Retained writing has not been deleted.</p></main>}
   </React.StrictMode>
 )

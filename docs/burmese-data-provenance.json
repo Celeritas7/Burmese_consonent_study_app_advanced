@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/Celeritas7/Burmese_consonent_study_app_advanced",
+  "sourceModule": "src/data/burmese.js",
+  "canonicalization": "JSON.stringify of the inert object, preserving original property and array order; UTF-8; no trailing newline",
+  "valueSha256": "5c5c37e7ff9e4f319e380dc812eb176fb0c26c5113aaa5b251f03a4bf070f189",
+  "literalSha256": "2f35c26d15bbb386cb58726d8e7223478187699c145d54986c981cf4c23c153a",
+  "counts": {
+    "consonants": 36,
+    "conjuncts": 4,
+    "medials": 4,
+    "finals": 11,
+    "markers": 4,
+    "vowels": 11
+  },
+  "conjunctVariants": 7,
+  "sources": [
+    {
+      "commit": "f15df04b36053fb0eac62c64128278233faedc66",
+      "path": "assets/index-CIYWZiCD.js",
+      "blob": "9454e39e6bb51006061a0f394fa62084726812e7",
+      "bundleSha256": "b2d1c67bd4f93c085ab4877c5efc71e59ec16930473a1b03c8c3a29bfc84e0a6",
+      "start": 143504,
+      "end": 147597
+    },
+    {
+      "commit": "b6d88f610b2ea2df7c998964a19fcb8a034c0851",
+      "path": "assets/index-BN0Qyn6J.js",
+      "blob": "a6edc0f310b1ffe3a28f5e1cf92555e7e677c2cd",
+      "bundleSha256": "08da7b4349ad1aeacf2a01bc7c8c1a3e01a77a2f656e48866d292bcd7170382e",
+      "start": 143504,
+      "end": 147597
+    },
+    {
+      "commit": "accbcce8ccdb20081882f9749d0e4f0047f9aa02",
+      "path": "assets/index-DIa3Nhjv.js",
+      "blob": "f102d66894fcd82ec2010b90410a638d47b5d6dd",
+      "bundleSha256": "e23dd4622d8a29c7730cca2e6bb7b392f41bfef7cff59af6009e08b3087ea09e",
+      "start": 143504,
+      "end": 147597
+    }
+  ],
+  "offsetUnit": "JavaScript string UTF-16 code units; start inclusive, end exclusive"
+}

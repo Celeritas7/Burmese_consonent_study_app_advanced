@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { sb, sbPatch } from './services/supabase';
+import { study } from './services/supabase';
+import { accessMessage } from './services/technical-study.mjs';
 import { isSylBoundary } from './services/transliterate';
 import { S } from './components/shared';
 import ConsonantSection from './components/ConsonantSection';
@@ -51,50 +52,31 @@ function buildGroups(consonantsRaw, wordsRaw) {
 
 /* ── Data Hook ── */
 function useSupabaseData() {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [ver, setVer] = useState(0);
-
+  const client=study();
+  const [snapshot,setSnapshot]=useState(()=>client.state());
   useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      try {
-        setLoading(true);
-        const [consonants, words] = await Promise.all([
-          sb("burmese_app_v_consonant_summary", "select=*&order=display_order"),
-          sb("burmese_app_words", "select=*&or=(is_filler.is.null,is_filler.eq.false)"),
-        ]);
-        if (cancelled) return;
-        const grouped = buildGroups(consonants, words);
-        const sentences = words
-          .filter(w => w.sentence && w.sentence.trim())
-          .map(w => ({
-            id: w.id, burmese: w.burmese_word,
-            meaning: w.english_meaning || "",
-            sentence: w.sentence, hint: w.hint || ""
-          }));
-        setData({ ...grouped, sentences, allWords: words });
-      } catch (err) {
-        if (!cancelled) setError(err.message);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-    load();
-    return () => { cancelled = true; };
-  }, [ver]);
+    const unsubscribe=client.subscribe(setSnapshot);
+    client.loadCatalogue().catch(()=>{});
+    return unsubscribe;
+  },[client]);
+  const data=snapshot.catalogue&&(()=>{
+    const {consonants,words}=snapshot.catalogue;
+    const grouped=buildGroups(consonants,words);
+    const sentences=words.filter(word=>word.sentence&&word.sentence.trim()).map(word=>({
+      id:word.id,burmese:word.burmese_word,meaning:word.english_meaning||'',sentence:word.sentence,hint:word.hint||''
+    }));
+    return {...grouped,sentences,allWords:words};
+  })();
 
   async function markFiller(wordId, wordText) {
     if (!confirm(`Mark "${wordText}" as filler?\nIt will be excluded from grouping.`)) return;
     try {
-      await sbPatch("burmese_app_words", wordId, { is_filler: true });
-      setVer(v => v + 1);
+      await client.markFiller(wordId);
     } catch (err) {
-      alert("Failed: " + err.message);
+      alert(accessMessage(err));
     }
   }
-  return { data, loading, error, markFiller };
+  return {data,loading:!data&&!snapshot.error,error:snapshot.error,markFiller,snapshot,client};
 }
 
 /* ── Study Modes ── */
@@ -165,8 +147,21 @@ function Homepage({ onSelect }) {
 
 /* ── App Shell ── */
 export default function App() {
-  const { data, loading, error, markFiller } = useSupabaseData();
+  const { data, loading, error, markFiller, snapshot, client } = useSupabaseData();
   const [section, setSection] = useState(null);
+  const exportWriting=()=>{
+    try{
+      const backup=client.exportRecovery();
+      if(backup.storageReadErrors.length)alert('Some stored recovery data could not be read. This export includes available handwriting and identifies the missing portions. Existing stored records remain untouched.');
+      const url=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}));
+      const link=document.createElement('a');link.href=url;link.download='burmese-private-writing.json';link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }catch(cause){alert(accessMessage(cause));}
+  };
+  const retryUnsent=async()=>{
+    try{for(const op of snapshot.pending.filter(item=>['prepared','blocked'].includes(item.status)))await client.retry(op.id);}
+    catch(cause){alert(accessMessage(cause));}
+  };
 
   return (
     <div style={{
@@ -174,6 +169,17 @@ export default function App() {
       fontFamily: "'Noto Sans Myanmar','Noto Sans Devanagari',system-ui,sans-serif",
       padding: '14px 16px', maxWidth: 900, margin: '0 auto'
     }}>
+      <div role="status" aria-live="polite" style={{fontSize:12,padding:'10px 0',lineHeight:1.7}}>
+        <a href="technical-connect.html" style={{color:S.gold}}>Burmese sign-in</a>{' · '}
+        <button onClick={()=>client.loadCatalogue().catch(()=>{})}>Reload access</button>{' '}
+        {snapshot.owner&&<button onClick={exportWriting}>Export retained writing</button>}
+        <div>{error||(snapshot.owner?'Signed in to Burmese study.':'Verifying Burmese access…')}</div>
+        {snapshot.pending.length>0&&<div>
+          {snapshot.pending.length} pending change(s) retained for this account.{' '}
+          <button onClick={()=>client.checkPending().catch(()=>{})}>Check pending changes</button>{' '}
+          {snapshot.pending.some(op=>['prepared','blocked'].includes(op.status))&&<button onClick={retryUnsent}>Retry unsent changes</button>}
+        </div>}
+      </div>
       {/* Homepage */}
       {section === null && <Homepage onSelect={setSection} />}
 
