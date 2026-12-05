@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { burmese } from '../data/burmese';
+import { burmese } from '../data/burmese.js';
 import { S, Pill } from './shared';
 
 /* ── Data derived from burmese.js ── */

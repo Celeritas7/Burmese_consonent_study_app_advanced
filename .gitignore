@@ -2,3 +2,8 @@ data/
 node_modules/
 dist/
 sql/
+
+# Only the provenance-verified original static language module is source data.
+!/src/data/
+/src/data/*
+!/src/data/burmese.js

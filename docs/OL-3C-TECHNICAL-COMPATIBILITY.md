@@ -32,24 +32,28 @@ Handwriting is retained as strokes throughout a draw, before navigation or an ac
 
 The base repository's package manifest declared Vite `^5.0.0`, while its lockfile declared/resolved Vite `7.3.1`. The lockfile is repaired to the existing manifest with `npm install --package-lock-only --ignore-scripts --no-audit --no-fund`: Vite is now `5.4.21`, its esbuild dependency is `0.21.5`, and the previously locked React `18.3.1` and React plugin `4.7.0` are unchanged. `npm ci --ignore-scripts --no-audit --no-fund` now succeeds. No production dependency declaration was upgraded.
 
-There are **37 passing local tests**: 20 actual-controller/source checks plus 17 canonical transport checks. Run:
+There are **43 passing local tests**: 20 actual-controller/source checks, 17 canonical transport checks and six original-data recovery checks. Run:
 
 ```sh
-node --test tests/*.test.mjs
+npm test
+npm run build
+OL3C_BUILD_ONLY=1 node tests/browser.cjs
 ```
 
 They exercise actual catalogue/view callers, all three writing-mark mutation methods, filler changes, verified identity fencing, failed verification/403 without an Auth event, late read/write responses, original owner/attempt retention, no blind retry, readback, multi-tab durable records, storage failure and isolated sign-in configuration. Auth/REST/storage are fictional fixtures. No test contacts Technical, Google or another hosted application.
 
-`tests/browser.cjs` bundles the actual React entrypoints with a clearly fictional test-only dataset and intercepts every external request. The fixture bundle compiles locally. Its full browser run was **not completed locally**: the environment lacks the required Chromium executable. The PR-only workflow installs pinned Playwright `1.56.1` and runs this isolated browser test on the exact PR head. Browser results must be reviewed separately; local compilation is not a browser pass.
+`tests/browser.cjs` serves the normal Vite production output with the recovered original static dataset. It checks all original category counts and the 36-character writing grid, then exercises retained handwriting, account switching and uncertain writes. Auth/REST responses are fictional, and every external request is intercepted. The full browser run for this revision was **not completed locally**: the environment lacks the required Chromium executable. The PR-only workflow installs pinned Playwright `1.56.1` and runs this isolated browser test on the exact PR head. Browser results must be reviewed separately; the earlier head's one-character fixture pass and the current local build are not a browser pass for this revision.
 
-### Missing original dataset: production build remains held
+### Original dataset recovered: normal production build passes
 
-`src/components/WritingSection.jsx`, `src/components/ConsonantSection.jsx` and `src/services/transliterate.js` import `../data/burmese`. The original `src/data/burmese` module is absent from the base repository, and the base ignore rules exclude `data/`. A normal `npm run build` therefore still fails with the unresolved import. This candidate does not invent, substitute or commit a language dataset. The test fixture exists only inside the browser test and is never supplied to the application build. Recover/review the original dataset before claiming a reproducible production build.
+The base repository omitted `src/data/burmese` under its broad `data/` ignore rule. A full source-history investigation found the same complete inert dataset literal in three checked-in `gh-pages` bundles. `src/data/burmese.js` now restores those original ordered values, including all notes and variants; only the export wrapper/formatting is reconstructed. No language content was invented, revised or fetched from hosted records. A narrow ignore exception tracks only this original module.
 
-The existing Vite base path `/Burmese_study_app_advanced/` is preserved; it differs from this repository's name. The eventual host/base path and callback must be checked against the actual approved deployment. No hosting setting has been changed here.
+The normal `npm run build` now verifies the original dataset checksum and succeeds for both application and sign-in entrypoints. The missing-data browser alias is removed. [Original-data recovery](BURMESE-DATA-RECOVERY.md) documents source commit/blob/hash provenance, comparison with a different related dataset, offline reproduction and test boundaries. Historical branch presence does not grant a public-content classification approval.
+
+The existing Vite base path `/Burmese_study_app_advanced/` is preserved; it differs from this repository's name and matches the archived index. Both built entrypoints resolve their assets under that base in the local artifact check. The eventual host/base path and callback must still be checked against the actual approved deployment. No hosting setting has been changed here.
 
 ## Publication and remaining gates
 
 The workflow is pull-request-only, uses read-only repository permissions and checks the exact PR head. Branch `ol3c-technical-compatibility` has Vercel Git deployment explicitly disabled. The coordinating commit must carry `[CF-Pages-Skip]`; separately configured hosting integrations still require review before publication. There is no deploy workflow added and no deployment command was run.
 
-Remaining gates are the original missing dataset, exact dependency/server-policy correction, real browser/hosted session and raw-API verification, existing-owner compatibility, source/host/callback alignment, device acceptance, reconciliation of retained uncertainty, private identity decisions and public-content classification. They stay separate owner decisions where applicable. None are granted by this candidate's local tests; friend access remains inactive.
+Remaining gates are the updated exact-head isolated browser run, exact dependency/server-policy correction, real hosted session and raw-API verification, existing-owner compatibility, source/host/callback alignment, device acceptance, reconciliation of retained uncertainty, private identity decisions and public-content classification. They stay separate owner decisions where applicable. The original missing-data build blocker is resolved; these operational and owner decisions are not granted by the local build or tests. Friend access remains inactive.

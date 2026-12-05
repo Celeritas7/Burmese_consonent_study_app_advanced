@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { burmese } from '../data/burmese';
+import { burmese } from '../data/burmese.js';
 import { study } from '../services/supabase';
 import { accessMessage } from '../services/technical-study.mjs';
 import { S, Pill } from './shared';
